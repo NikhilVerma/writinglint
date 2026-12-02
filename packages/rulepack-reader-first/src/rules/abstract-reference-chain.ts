@@ -9,6 +9,14 @@ const BARE_REFERENCES = new Set(['it', 'its', 'that', 'this', 'these', 'they', '
 const GENERIC_COMPARISON_RE = /\b(?:all|both|each|they|them|these|those)\b[^.!?]{0,36}\b(?:same|similar|shape|pattern|kind|type)\b/i;
 const EXPLICIT_RATIONALE_RE = /\bbecause\b/i;
 
+// Require both an implementation detail and an indirect description of its
+// result. Neither an identifier nor a word like "variant" is unclear by itself.
+function indirectChange(text: string): boolean {
+  const internal = /\b(?:[A-Z]?[a-z]+[A-Z]\w*|schema|adapter|resolver|serializer|handler|renderer|pipeline)\b/.test(text);
+  const indirect = /\b(?:its|their) own (?:\w+ ){0,2}(?:variant|form|version|representation)\b|\b(?:pieces|parts|bits) of\b[^.!?]{1,70}\b(?:would|could) (?:change|replace|lose)\b|\b(?:makes?|lets?)\b[^.!?]{1,60}\bcount as\b/i.test(text);
+  return internal && indirect;
+}
+
 interface Candidate {
   sentence: Sentence;
   score: number;
@@ -88,6 +96,26 @@ export const abstractReferenceChain = defineRule({
   create(context) {
     return {
       Document(document) {
+        // Wrapped bullets remain one item. Reset at headings, blank lines,
+        // and clear bullets so unrelated changelog entries cannot accumulate.
+        let previous: { start: number; end: number } | undefined;
+        const bullets = /^[ \t]*(?:[-*+]|\d+[.)])[ \t\u2029]+[^\n]+(?:\n[ \t]{2,}(?!(?:[-*+]|\d+[.)])[ \t\u2029])\S[^\n]*)*/gm;
+        for (const match of document.text.matchAll(bullets)) {
+          const start = match.index! + match[0].search(/\S/);
+          const end = match.index! + match[0].length;
+          if (!indirectChange(match[0]) || document.regions.some(r => r.role === 'code' && r.start < end && r.end > start)) {
+            previous = undefined;
+            continue;
+          }
+          if (previous && /^\r?\n[ \t]*$/.test(document.text.slice(previous.end, start))) {
+            context.report({
+              span: { start: previous.start, end },
+              confidence: 'medium',
+              message: 'These bullets describe internal parts without explaining the result. Give one concrete example of what changed. Check the diff or tests for details.',
+            });
+            previous = undefined;
+          } else previous = { start, end };
+        }
         const candidates = document.sentences
           .map((sentence, index) => candidateFor(document, sentence, document.sentences[index - 1]))
           .filter((candidate): candidate is Candidate => candidate !== undefined);

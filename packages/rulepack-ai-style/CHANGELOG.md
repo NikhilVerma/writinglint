@@ -1,5 +1,11 @@
 # writinglint-rulepack-ai-style
 
+## 0.6.4
+
+### Patch Changes
+
+- Report an occasional detached description as an AI-style note and warn when it recurs nearby. Reader-first also flags adjacent change notes that leave the result unclear.
+
 ## 0.6.3
 
 ### Patch Changes
