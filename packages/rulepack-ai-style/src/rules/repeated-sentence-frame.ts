@@ -37,6 +37,40 @@ export const repeatedSentenceFrame = defineRule({
   },
   create(ctx) {
     return {
+      Document(doc) {
+        let count = 0;
+        let previous = -Infinity;
+        for (const s of doc.sentences) {
+          if (doc.regions.some(r => ['code', 'table', 'table-cell'].includes(r.role) && r.start < s.end && r.end > s.start)) continue;
+          const tokens = s.dep.tokens;
+          let start = 0;
+          for (let end = 0; end <= tokens.length; end++) {
+            if (end < tokens.length && !/^[;:.!?]$/.test(tokens[end]!.form)) continue;
+            const clause = tokens.slice(start, end);
+            start = end + 1;
+            const comma = clause.findIndex(t => t.form === ',');
+            const head = clause.slice(0, comma);
+            const tail = clause.slice(comma + 1);
+            if (comma < 1 || head.length > 6 || !head.some(t => t.upos === 'NOUN')
+              || head.some(t => ['VERB', 'AUX'].includes(t.upos)) || !tail.length || tail.length > 6
+              || tail.some(t => t.form === ',')) continue;
+            const first = tail[0]!;
+            if (!['ADJ', 'ADP'].includes(first.upos)
+              && !(first.upos === 'VERB' && /(?:ed|en|wn|lt)$/i.test(first.form))) continue;
+            count++;
+            const near = s.index - previous <= 3;
+            previous = s.index;
+            ctx.report({
+              span: { start: head[0]!.start, end: tail.at(-1)!.end },
+              confidence: near && count >= 3 ? 'medium' : 'low',
+              evidence: [{ kind: 'detached-description', data: { occurrences: count } }],
+              message: count === 1
+                ? 'A comma separates the subject from its description. Consider making this a complete sentence.'
+                : `A noun phrase followed by a detached description appears ${count} times so far. Try stating the action directly.`,
+            });
+          }
+        }
+      },
       Paragraph(paragraph) {
         if (paragraph.sentences.length < 3 || isListParagraph(paragraph.text)) return;
         const groups = new Map<string, Sentence[]>();

@@ -24,6 +24,34 @@ const fixture = (name: string): string => readFileSync(fixtureUrl(name), 'utf8')
 const hasAbFixtures = AB_FIXTURES.every((name) => existsSync(fixtureUrl(name)));
 const warnings = (lints: Lint[]): Lint[] => lints.filter((item) => item.confidence !== 'low');
 
+test('detached endings become a warning only when repeated nearby', async () => {
+  const rule = 'repeated-sentence-frame';
+  assert.ok((await lint('The work, ready before you asked. Four examples, in order. One thing, stated plainly.')).some(l => l.ruleId.endsWith(rule) && l.confidence === 'medium'));
+  assert.equal(finding(await lint('The deposit, due tomorrow.'), rule)?.severity, 'info');
+  assert.ok(!fired(await lint('We inspected the parts, in order. We found one crack. The report is ready.'), rule));
+});
+
+test('detached descriptions accumulate within a sentence and across paragraphs', async () => {
+  const rule = 'ai-style/repeated-sentence-frame';
+  const terms = ['The invoice, payable on receipt', 'the estimate, valid until Friday', 'the deposit, due tomorrow'];
+  for (const separator of ['; ', '. ', '.\n\n']) {
+    const findings = (await lint(terms.join(separator) + '.')).filter(l => l.ruleId === rule);
+    assert.deepEqual(findings.map(l => l.confidence), ['low', 'low', 'medium']);
+    assert.match(findings[2]!.text, /deposit, due tomorrow/i);
+  }
+  assert.ok(!(await lint('The deposit is due tomorrow. The estimate is valid until Friday.')).some(l => l.ruleId === rule));
+});
+
+test('the density score increases as detached endings recur', async () => {
+  const parts = ['The invoice, payable on receipt.', 'The estimate, valid until Friday.', 'The deposit, due tomorrow.'];
+  const scores: number[] = [];
+  for (let n = 1; n <= parts.length; n++) {
+    const { doc, lints } = await linter.lint(parts.slice(0, n).join('\n\n'), config);
+    scores.push(score(doc, lints.filter(l => l.ruleId === 'ai-style/repeated-sentence-frame')).score);
+  }
+  assert.ok(scores[0]! < scores[1]! && scores[1]! < scores[2]!, scores.join(', '));
+});
+
 test('corrective-antithesis fires on the "X, not Y" construction', async () => {
   const repeated = await lint('Trust the flags, not the number. The prompt is a request, not a contract.');
   assert.ok(fired(repeated, 'corrective-antithesis'));

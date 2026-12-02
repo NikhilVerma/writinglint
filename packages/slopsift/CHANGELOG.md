@@ -1,5 +1,11 @@
 # slopsift
 
+## 0.12.1
+
+### Patch Changes
+
+- Include AI-style notes for occasional detached descriptions and reader-first warnings for unclear change summaries.
+
 ## 0.12.0
 
 ### Minor Changes

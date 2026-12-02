@@ -18,6 +18,15 @@ async function lint(text: string, includeInfo = false): Promise<Lint[]> {
 const finding = (lints: Lint[], name: string): Lint | undefined =>
   lints.find((item) => item.ruleId === `reader-first/${name}`);
 
+test('adjacent indirect implementation summaries need a concrete result', async () => {
+  const vague = '- The adapter declares its own variant.\n- The renderer keeps the pieces of the title a short link would change.';
+  const direct = '- The adapter accepts a title without a label.\n- The renderer preserves two spaces between words.';
+  const rule = 'abstract-reference-chain';
+  assert.match(finding(await lint(vague), rule)!.message, /bullets/);
+  assert.equal(finding(await lint(direct), rule), undefined);
+  assert.equal(finding(await lint(vague.replace('\n', '\n\n## Other changes\n')), rule), undefined);
+});
+
 interface StrictCase {
   id: string;
   bad: string;

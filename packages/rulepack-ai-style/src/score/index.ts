@@ -49,10 +49,17 @@ export function score(doc: Document, lints: Lint[], model?: Model): ScoreResult 
     s = Math.round(predict(model, docFeatures(doc, lints)) * 100);
   } else {
     let weighted = 0;
-    for (const l of lints) weighted += CATEGORY_WEIGHT(l.category);
+    let detachedRepeats = 0;
+    for (const l of lints) {
+      const evidence = l.evidence?.find(e => e.kind === 'detached-description');
+      if (l.ruleId === 'ai-style/repeated-sentence-frame' && evidence) {
+        detachedRepeats = Math.max(detachedRepeats, Number(evidence.data?.occurrences) - 1);
+      } else weighted += CATEGORY_WEIGHT(l.category);
+    }
     const words = doc.tokens.length;
     const per100 = words > 0 ? (weighted / words) * 100 : 0;
-    s = Math.min(100, Math.round(per100 * 6));
+    // A second short fragment should not max out a two-line document.
+    s = Math.min(100, Math.round(per100 * 6) + Math.min(20, 2 * detachedRepeats));
   }
   return { score: s, verdict: verdict(s) };
 }
