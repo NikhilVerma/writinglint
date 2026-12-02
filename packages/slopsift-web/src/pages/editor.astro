@@ -68,6 +68,7 @@ const editorSchema = {
           <button type="button" data-sample>Sample</button>
           <button type="button" data-open>Open file</button>
           <button type="button" data-download>Download</button>
+          <button type="button" data-copy-link disabled>Copy draft link</button>
           <input data-file-input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden />
         </div>
         <nav aria-label="Editor navigation"><a href="/docs/">Docs</a><a href="https://github.com/NikhilVerma/writinglint">GitHub</a><a class="nav-install" href="https://www.npmjs.com/package/slopsift">Install</a></nav>
@@ -87,6 +88,7 @@ const editorSchema = {
           </div>
           <div class="source-pane__status">
             <span data-status>Preparing the editor</span>
+            <span data-share-status role="status"></span>
             <span><b data-word-count>0</b> words</span>
             <span><b data-density>0</b> findings / 1k</span>
             <span data-save-state>Saved in this browser</span>

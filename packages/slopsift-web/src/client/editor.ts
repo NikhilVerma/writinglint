@@ -1,4 +1,5 @@
 import { basicSetup } from 'codemirror';
+import { decodeDraft, encodeDraft } from './share-draft.js';
 import { markdown } from '@codemirror/lang-markdown';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { setDiagnostics, type Diagnostic } from '@codemirror/lint';
@@ -33,7 +34,9 @@ interface SavedDraft {
 
 const app = document.querySelector<HTMLElement>('[data-editor-app]');
 
-if (app) {
+if (app) void initEditor(app);
+
+async function initEditor(app: HTMLElement) {
   const required = <T extends Element>(selector: string): T => {
     const element = app.querySelector<T>(selector);
     if (!element) throw new Error(`Missing editor element: ${selector}`);
@@ -152,7 +155,39 @@ if (app) {
   });
 
   const modeExtension = () => mode === 'markdown' ? markdown() : [];
-  const initialText = restored?.text ?? fallback.value;
+  const shareStatus = required<HTMLElement>('[data-share-status]');
+  const copyLink = required<HTMLButtonElement>('[data-copy-link]');
+  let initialText = restored?.text ?? fallback.value;
+  const incoming = location.hash.startsWith('#draft=');
+  if (incoming) {
+    try {
+      initialText = await decodeDraft(location.hash);
+    } catch {
+      shareStatus.textContent = 'Could not open this draft link.';
+    }
+  }
+  let revision = 0;
+  let linkTimer = 0;
+  function scheduleLink() {
+    const current = ++revision;
+    copyLink.disabled = true;
+    window.clearTimeout(linkTimer);
+    linkTimer = window.setTimeout(async () => {
+      try {
+        const hash = await encodeDraft(currentText());
+        if (current !== revision) return;
+        history.replaceState(history.state, '', hash);
+        copyLink.disabled = false;
+        shareStatus.textContent = 'Anyone with the link can read this draft.';
+      } catch (error) {
+        if (current !== revision) return;
+        if (location.hash.startsWith('#draft=')) history.replaceState(history.state, '', location.pathname + location.search);
+        shareStatus.textContent = error instanceof RangeError
+          ? 'Too large for a link. Use Download instead.'
+          : 'Sharing unavailable. Use Download instead.';
+      }
+    }, 250);
+  }
   fallback.remove();
 
   const view = new EditorView({
@@ -175,12 +210,23 @@ if (app) {
         language.of(modeExtension()),
         EditorView.updateListener.of((update) => {
           if (!update.docChanged) return;
+          scheduleLink();
           scheduleSave();
           scheduleLint();
         }),
       ],
     }),
   });
+
+  copyLink.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      shareStatus.textContent = 'Draft link copied.';
+    } catch {
+      shareStatus.textContent = 'Copy the address from your browser.';
+    }
+  });
+  if (!incoming || !shareStatus.textContent) scheduleLink();
 
   function currentText(): string {
     return view.state.doc.toString();
