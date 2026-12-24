@@ -19,6 +19,8 @@
     "dev": "npm run dev -w writinglint-web",
     "build": "npm run build -w writinglint-web",
     "build:cf": "node -e \"const fs=require('fs');for(const d of ['packages/web/public/model','packages/web/public/ort'])fs.rmSync(d,{recursive:true,force:true})\" && npm run build:site -w writinglint-web",
+    "build:worker": "vite build -c vite.worker.config.ts",
+    "deploy": "npm run build:cf && npm run build:worker && cf deploy --prebuilt",
     "copy-runtime": "npm run copy-runtime -w writinglint-web",
     "build:libs": "npm run build -w writinglint-core -w writinglint-parser-node -w writinglint-rulepack-ai-style -w writinglint-rulepack-craft -w writinglint-rulepack-reader-first -w writinglint -w slopsift",
     "cli": "node --conditions=source --import tsx packages/cli/src/cli.ts",
@@ -48,11 +50,14 @@
   },
   "devDependencies": {
     "@changesets/cli": "^2.29.8",
+    "@cloudflare/vite-plugin": "^2.0.0",
     "@cloudflare/workers-types": "^5.20260815.1",
     "@types/node": "^24.13.3",
+    "cf": "^1.4.0",
     "esbuild": "^0.28.2",
     "husky": "^9.1.7",
     "tsx": "^4.23.12",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6"
   }
 }

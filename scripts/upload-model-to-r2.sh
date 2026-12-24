@@ -4,9 +4,9 @@
 # Run once at setup, and again whenever the parser or classifier.json changes.
 #
 # Prereqs:
-#   - `npx wrangler login` (or CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID set)
+#   - `npx cf auth login` (or CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID set)
 #   - the parser downloaded locally: `npm run download-model`
-#   - the bucket created:  `npx wrangler r2 bucket create writinglint-models`
+#   - the bucket created:  `npx cf r2 buckets create --name writinglint-models`
 #
 # These files are gitignored and never committed; R2 is where prod gets them.
 set -euo pipefail
@@ -17,7 +17,7 @@ MODEL="$ROOT/models/rule-family-50-onnx-int8"
 CLF="$ROOT/packages/rulepack-ai-style/model/classifier.json"
 ORT="$ROOT/node_modules/onnxruntime-web/dist"
 
-put() { npx wrangler r2 object put "$BUCKET/$1" --file "$2" --remote; }
+put() { npx cf r2 objects put "$1" --bucket-name "$BUCKET" --file "$2"; }
 
 [ -f "$MODEL/parser.onnx" ] || { echo "Missing $MODEL"; exit 1; }
 

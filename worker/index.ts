@@ -29,7 +29,7 @@ export default {
       object.writeHttpMetadata(headers);
       headers.set('etag', object.httpEtag);
       headers.set('cache-control', 'public, max-age=31536000, immutable');
-      // R2 objects uploaded via `wrangler r2 object put` carry no content-type, so
+      // R2 objects uploaded via `cf r2 objects put` carry no content-type, so
       // set it by extension. Critical: onnxruntime-web dynamically imports the .mjs
       // glue, and browsers reject an ES-module import unless it's served as
       // JavaScript; WASM streaming likewise needs application/wasm.
