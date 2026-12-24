@@ -50,14 +50,14 @@ bash scripts/upload-slopsift-assets-to-r2.sh
 npm run deploy -w slopsift-web
 ```
 
-Wrangler attaches `slopsift.dev`, `www.slopsift.dev`, and
+`cf deploy` attaches `slopsift.dev`, `www.slopsift.dev`, and
 `models.slopsift.dev` as Worker custom domains. The old `sloplint.dev` hosts
 remain attached only to issue path-preserving permanent redirects to the new
 canonical hosts. The product demo reads same-origin `/model/*` and `/ort/*` paths;
 source packaging can read immutable `/compact-int8-v1/*` paths from the model
 subdomain. Released object prefixes are immutable.
 
-`assets.run_worker_first` is intentionally enabled: Cloudflare otherwise serves
+`assets.runWorkerFirst` is intentionally enabled: Cloudflare otherwise serves
 matching static files before Worker code, which would bypass redirects on legacy
 URLs such as `/` and `/privacy/`.
 

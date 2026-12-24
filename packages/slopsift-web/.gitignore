@@ -8,3 +8,4 @@ public/slop-worker.js
 public/slop-worker.js.map
 public/model/
 public/ort/
+.cloudflare/

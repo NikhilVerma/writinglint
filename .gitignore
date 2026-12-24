@@ -40,7 +40,8 @@ scratchpad/
 .vscode/*
 !.vscode/extensions.json
 
-# Cloudflare Wrangler local state (Pages/R2 dev + build cache)
+# Cloudflare build output and local state
+.cloudflare/
 .wrangler/
 
 # The vendored ONNX parser model (~145MB) is downloaded, never committed.

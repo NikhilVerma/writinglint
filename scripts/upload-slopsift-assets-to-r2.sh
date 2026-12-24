@@ -9,7 +9,7 @@ ORT="$ROOT/node_modules/onnxruntime-web/dist"
 MODEL_VERSION="compact-int8-v1"
 ORT_VERSION="1.27.0"
 
-put() { npm exec -w slopsift-web -- wrangler r2 object put "$BUCKET/$1" --file "$2" --remote; }
+put() { npx cf r2 objects put "$1" --bucket-name "$BUCKET" --file "$2"; }
 
 npm run setup-model
 
